@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumière — Image Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0d0b;
+  --bg2: #141410;
+  --bg3: #1c1c17;
+  --ink: #f0ede6;
+  --ink2: #a8a49a;
+  --ink3: #5a5750;
+  --gold: #c9a84c;
+  --gold2: #e8c87a;
+  --border: rgba(201,168,76,0.15);
+  --border2: rgba(201,168,76,0.35);
+  --danger: #c94c4c;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Header ── */
+header {
+  padding: 2.5rem 4rem 2rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  line-height: 1;
+}
+.logo span { color: var(--gold); font-style: italic; }
+.tagline {
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-top: 0.4rem;
+}
+
+.header-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+.btn-gold {
+  background: var(--gold);
+  border: none;
+  color: var(--bg);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 0.6rem 1.4rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.btn-gold:hover { background: var(--gold2); }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--ink2);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 0.6rem 1.4rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ── Upload Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(6,6,5,0.92);
+  backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  width: min(560px, 92vw);
+  padding: 2.5rem;
+  transform: translateY(16px);
+  transition: transform 0.3s ease;
+  position: relative;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+
+.modal-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.6rem;
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  margin-bottom: 0.4rem;
+}
+.modal-sub {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 1.8rem;
+}
+
+.modal-close {
+  position: absolute; top: 1.2rem; right: 1.2rem;
+  background: transparent; border: 1px solid var(--border2);
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s;
+}
+.modal-close:hover { border-color: var(--gold); background: var(--gold); }
+.modal-close:hover svg { stroke: var(--bg); }
+.modal-close svg { width: 16px; height: 16px; stroke: var(--ink2); fill: none; stroke-width: 1.5; }
+
+/* Drop Zone */
+.drop-zone {
+  border: 1px dashed var(--border2);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.04);
+}
+.drop-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.drop-icon {
+  width: 42px; height: 42px; margin: 0 auto 1rem;
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+}
+.drop-icon svg { width: 20px; height: 20px; stroke: var(--gold); fill: none; stroke-width: 1.5; }
+.drop-text { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink2); }
+.drop-hint { font-size: 0.58rem; color: var(--ink3); margin-top: 0.4rem; letter-spacing: 0.1em; }
+
+/* Preview strip */
+.preview-strip {
+  display: flex; gap: 0.6rem; flex-wrap: wrap;
+  margin-bottom: 1.5rem; min-height: 0;
+}
+.preview-thumb {
+  width: 70px; height: 70px; position: relative; overflow: hidden;
+  border: 1px solid var(--border);
+}
+.preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.preview-remove {
+  position: absolute; top: 2px; right: 2px;
+  width: 18px; height: 18px;
+  background: rgba(13,13,11,0.85);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.preview-remove svg { width: 10px; height: 10px; stroke: var(--danger); fill: none; stroke-width: 2; }
+
+/* Form fields */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+.form-group label {
+  font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink3);
+}
+.form-group input, .form-group select {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--ink);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  padding: 0.55rem 0.8rem;
+  outline: none;
+  transition: border-color 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+.form-group input::placeholder { color: var(--ink3); }
+
+.modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+/* ── Filter Bar ── */
+.filter-bar {
+  padding: 1.3rem 4rem;
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+}
+.filter-label { font-size: 0.58rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--ink3); margin-right: 1rem; }
+
+.filter-btn {
+  background: transparent; border: 1px solid var(--border2);
+  color: var(--ink2); font-family: 'DM Mono', monospace;
+  font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase;
+  padding: 0.4rem 1rem; cursor: pointer;
+  transition: all 0.25s ease; position: relative; overflow: hidden;
+}
+.filter-btn::before {
+  content: ''; position: absolute; inset: 0; background: var(--gold);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease; z-index: 0;
+}
+.filter-btn span { position: relative; z-index: 1; }
+.filter-btn:hover { color: var(--bg); border-color: var(--gold); }
+.filter-btn:hover::before { transform: scaleX(1); }
+.filter-btn.active { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+
+/* ── Gallery ── */
+.gallery-wrapper { padding: 2.5rem 4rem 4rem; }
+
+.gallery-stats {
+  font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--ink3); margin-bottom: 1.5rem;
+}
+.gallery-stats span { color: var(--gold); }
+
+.gallery-grid { columns: 4; column-gap: 1.1rem; }
+
+@media (max-width: 1200px) { .gallery-grid { columns: 3; } }
+@media (max-width: 800px)  {
+  .gallery-grid { columns: 2; }
+  header, .filter-bar, .gallery-wrapper { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .form-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px)  { .gallery-grid { columns: 1; } }
+
+.gallery-item {
+  break-inside: avoid; margin-bottom: 1.1rem;
+  position: relative; overflow: hidden; cursor: pointer; display: block;
+  transition: opacity 0.35s ease;
+}
+.gallery-item.hidden { display: none; }
+
+.gallery-item img {
+  width: 100%; display: block;
+  transition: transform 0.55s cubic-bezier(0.25,0.46,0.45,0.94);
+  filter: grayscale(15%) brightness(0.88);
+}
+.gallery-item:hover img { transform: scale(1.06); filter: grayscale(0%) brightness(1); }
+
+.item-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(13,13,11,0.88) 0%, transparent 55%);
+  opacity: 0; transition: opacity 0.3s ease;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 1rem;
+}
+.gallery-item:hover .item-overlay { opacity: 1; }
+
+.item-category {
+  font-size: 0.52rem; letter-spacing: 0.25em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 0.25rem;
+  transform: translateY(6px); transition: transform 0.3s ease 0.03s;
+}
+.gallery-item:hover .item-category { transform: translateY(0); }
+
+.item-title {
+  font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; font-weight: 400;
+  color: var(--ink); letter-spacing: 0.04em; line-height: 1.3;
+  transform: translateY(6px); transition: transform 0.3s ease;
+}
+.gallery-item:hover .item-title { transform: translateY(0); }
+
+.item-actions {
+  position: absolute; top: 0.7rem; right: 0.7rem;
+  display: flex; gap: 0.4rem;
+  opacity: 0; transform: scale(0.85);
+  transition: all 0.25s ease;
+}
+.gallery-item:hover .item-actions { opacity: 1; transform: scale(1); }
+
+.item-btn {
+  width: 32px; height: 32px;
+  background: rgba(13,13,11,0.75); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s;
+}
+.item-btn:hover { background: var(--gold); border-color: var(--gold); }
+.item-btn:hover svg { stroke: var(--bg); }
+.item-btn svg { width: 14px; height: 14px; stroke: var(--gold); fill: none; stroke-width: 1.5; }
+.item-btn.delete:hover { background: var(--danger); border-color: var(--danger); }
+.item-btn.delete:hover svg { stroke: #fff; }
+.item-btn.delete svg { stroke: var(--danger); }
+
+/* ── Empty / Upload CTA ── */
+.empty-state {
+  text-align: center; padding: 5rem 2rem; display: none;
+}
+.empty-state.visible { display: block; }
+.empty-icon {
+  width: 64px; height: 64px; margin: 0 auto 1.5rem;
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+}
+.empty-icon svg { width: 28px; height: 28px; stroke: var(--gold); fill: none; stroke-width: 1; }
+.empty-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.6rem; font-weight: 300; color: var(--ink2);
+  letter-spacing: 0.08em; margin-bottom: 0.6rem;
+}
+.empty-sub { font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink3); margin-bottom: 1.8rem; }
+
+/* ── Lightbox ── */
+.lightbox {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.lightbox.open { opacity: 1; pointer-events: all; }
+
+.lb-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(5,5,4,0.96); backdrop-filter: blur(10px);
+}
+.lb-container {
+  position: relative; z-index: 1;
+  max-width: min(90vw, 1100px); width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 1rem;
+}
+.lb-image-wrap {
+  position: relative; width: 100%; max-height: 72vh;
+  display: flex; align-items: center; justify-content: center;
+}
+.lb-image-wrap img {
+  max-width: 100%; max-height: 72vh; object-fit: contain; display: block;
+  transform: scale(0.96); opacity: 0;
+  transition: all 0.35s cubic-bezier(0.25,0.46,0.45,0.94);
+}
+.lightbox.open .lb-image-wrap img { transform: scale(1); opacity: 1; }
+
+.lb-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 48px; height: 48px; background: rgba(13,13,11,0.7);
+  border: 1px solid var(--border2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; z-index: 2;
+}
+.lb-nav:hover { background: var(--gold); border-color: var(--gold); }
+.lb-nav:hover svg { stroke: var(--bg); }
+.lb-nav svg { width: 20px; height: 20px; stroke: var(--gold); fill: none; stroke-width: 1.5; }
+.lb-prev { left: 0.5rem; }
+.lb-next { right: 0.5rem; }
+
+.lb-info {
+  display: flex; align-items: center; gap: 2rem;
+  width: 100%; justify-content: space-between; padding: 0 4rem;
+}
+.lb-cat { font-size: 0.58rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.25rem; }
+.lb-title { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 300; color: var(--ink); letter-spacing: 0.08em; }
+.lb-counter { font-size: 0.62rem; letter-spacing: 0.15em; color: var(--ink3); white-space: nowrap; }
+
+.lb-close {
+  position: fixed; top: 1.5rem; right: 1.5rem;
+  width: 42px; height: 42px; background: transparent;
+  border: 1px solid var(--border2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; z-index: 10;
+}
+.lb-close:hover { border-color: var(--gold); background: var(--gold); }
+.lb-close:hover svg { stroke: var(--bg); }
+.lb-close svg { width: 16px; height: 16px; stroke: var(--ink2); fill: none; stroke-width: 1.5; }
+
+.lb-thumbs {
+  display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none;
+  max-width: 100%; padding: 0.2rem 0;
+}
+.lb-thumbs::-webkit-scrollbar { display: none; }
+.lb-thumb {
+  width: 56px; height: 56px; flex-shrink: 0; overflow: hidden; cursor: pointer;
+  border: 1.5px solid transparent; transition: all 0.2s; opacity: 0.4;
+}
+.lb-thumb.active { border-color: var(--gold); opacity: 1; }
+.lb-thumb:hover { opacity: 0.75; }
+.lb-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--bg2); border: 1px solid var(--border2);
+  color: var(--ink); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+  padding: 0.8rem 1.8rem; z-index: 20000;
+  transition: transform 0.3s ease, opacity 0.3s ease; opacity: 0;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.success { border-color: rgba(76,201,76,0.4); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Lumi<span>ère</span></div>
+    <div class="tagline">A curated visual archive</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-gold" id="openUploadBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Photos
+    </button>
+    <button class="btn-ghost" id="clearAllBtn">Clear All</button>
+  </div>
+</header>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <span class="filter-label">Filter</span>
+  <button class="filter-btn active" data-filter="all"><span>All</span></button>
+  <button class="filter-btn" data-filter="nature"><span>Nature</span></button>
+  <button class="filter-btn" data-filter="architecture"><span>Architecture</span></button>
+  <button class="filter-btn" data-filter="portrait"><span>Portrait</span></button>
+  <button class="filter-btn" data-filter="abstract"><span>Abstract</span></button>
+  <button class="filter-btn" data-filter="urban"><span>Urban</span></button>
+  <button class="filter-btn" data-filter="other"><span>Other</span></button>
+</div>
+
+<!-- Gallery -->
+<div class="gallery-wrapper">
+  <div class="gallery-stats" id="galleryStats"></div>
+  <div class="gallery-grid" id="gallery"></div>
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+    </div>
+    <div class="empty-title">No photos yet</div>
+    <div class="empty-sub">Add your first photo to begin</div>
+    <button class="btn-gold" id="emptyUploadBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Photos
+    </button>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="modal-title">Add Photos</div>
+    <div class="modal-sub">Drag & drop or browse from your device</div>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*" multiple>
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      </div>
+      <div class="drop-text">Drop images here or click to browse</div>
+      <div class="drop-hint">JPG, PNG, GIF, WEBP — multiple files supported</div>
+    </div>
+
+    <div class="preview-strip" id="previewStrip"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Title (optional)</label>
+        <input type="text" id="photoTitle" placeholder="e.g. Golden Hour">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="photoCategory">
+          <option value="other">Other</option>
+          <option value="nature">Nature</option>
+          <option value="architecture">Architecture</option>
+          <option value="portrait">Portrait</option>
+          <option value="abstract">Abstract</option>
+          <option value="urban">Urban</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" id="modalCancelBtn">Cancel</button>
+      <button class="btn-gold" id="addPhotosBtn">Add to Gallery</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+  <div class="lb-backdrop" id="lbBackdrop"></div>
+  <button class="lb-close" id="lbClose" aria-label="Close">
+    <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <div class="lb-container">
+    <div class="lb-image-wrap">
+      <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <img id="lbImg" src="" alt="">
+      <button class="lb-nav lb-next" id="lbNext" aria-label="Next">
+        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="lb-info">
+      <div class="lb-text">
+        <div class="lb-cat" id="lbCat"></div>
+        <div class="lb-title" id="lbTitle"></div>
+      </div>
+      <div class="lb-counter" id="lbCounter"></div>
+    </div>
+    <div class="lb-thumbs" id="lbThumbs"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Persistence ──
+const STORAGE_KEY = 'lumiere_gallery_v1';
+
+function uid() { return Math.random().toString(36).slice(2,9); }
+
+const DEFAULT_IMAGES = [
+  { id: uid(), cat:'nature',       title:'Mist Over the Valley',   src:'https://picsum.photos/seed/nat1/800/1100' },
+  { id: uid(), cat:'architecture', title:'Steel & Glass Cathedral', src:'https://picsum.photos/seed/arc2/800/600'  },
+  { id: uid(), cat:'portrait',     title:'Golden Hour Reverie',     src:'https://picsum.photos/seed/por3/800/1000' },
+  { id: uid(), cat:'abstract',     title:'Liquid Geometry',         src:'https://picsum.photos/seed/abs4/800/800'  },
+  { id: uid(), cat:'urban',        title:'Midnight Boulevard',      src:'https://picsum.photos/seed/urb5/800/700'  },
+  { id: uid(), cat:'nature',       title:'Where Forests Breathe',   src:'https://picsum.photos/seed/nat6/800/900'  },
+  { id: uid(), cat:'architecture', title:'Brutalist Reverie',       src:'https://picsum.photos/seed/arc7/800/1050' },
+  { id: uid(), cat:'urban',        title:'Rain on Cobblestone',     src:'https://picsum.photos/seed/urb8/800/650'  },
+  { id: uid(), cat:'abstract',     title:'Chromatic Drift',         src:'https://picsum.photos/seed/abs9/800/950'  },
+  { id: uid(), cat:'portrait',     title:'Soft Shadow',             src:'https://picsum.photos/seed/por10/800/1100'},
+  { id: uid(), cat:'nature',       title:'Tide at Dusk',            src:'https://picsum.photos/seed/nat11/800/600' },
+  { id: uid(), cat:'architecture', title:'Arched Colonnade',        src:'https://picsum.photos/seed/arc12/800/850' },
+];
+
+function loadImages() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return DEFAULT_IMAGES;
+}
+
+function saveImages() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(images)); } catch(e) {
+    showToast('Storage full — some photos may not persist');
+  }
+}
+
+// ── State ──
+let images = loadImages();
+let currentFilter = 'all';
+let currentLbId = null;
+let pendingFiles = [];
+
+// ── DOM refs ──
+const grid        = document.getElementById('gallery');
+const emptyState  = document.getElementById('emptyState');
+const galleryStats= document.getElementById('galleryStats');
+const uploadModal = document.getElementById('uploadModal');
+const dropZone    = document.getElementById('dropZone');
+const fileInput   = document.getElementById('fileInput');
+const previewStrip= document.getElementById('previewStrip');
+const lightbox    = document.getElementById('lightbox');
+const lbImg       = document.getElementById('lbImg');
+const lbTitle     = document.getElementById('lbTitle');
+const lbCat       = document.getElementById('lbCat');
+const lbCounter   = document.getElementById('lbCounter');
+const lbThumbs    = document.getElementById('lbThumbs');
+const toast       = document.getElementById('toast');
+
+// ── Gallery render ──
+function visibleImages() {
+  return images.filter(img => currentFilter === 'all' || img.cat === currentFilter);
+}
+
+function renderGallery() {
+  grid.innerHTML = '';
+  const vis = visibleImages();
+  images.forEach(img => {
+    const hidden = currentFilter !== 'all' && img.cat !== currentFilter;
+    const el = document.createElement('div');
+    el.className = 'gallery-item' + (hidden ? ' hidden' : '');
+    el.dataset.id = img.id;
+    el.innerHTML = `
+      <img src="${img.src}" alt="${img.title}" loading="lazy">
+      <div class="item-overlay">
+        <div class="item-category">${img.cat}</div>
+        <div class="item-title">${img.title}</div>
+      </div>
+      <div class="item-actions">
+        <button class="item-btn zoom-btn" title="View">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button class="item-btn delete" title="Remove">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+      </div>
+    `;
+    el.querySelector('.zoom-btn').addEventListener('click', e => { e.stopPropagation(); openLightbox(img.id); });
+    el.querySelector('.delete').addEventListener('click', e => { e.stopPropagation(); deleteImage(img.id); });
+    el.addEventListener('click', () => openLightbox(img.id));
+    grid.appendChild(el);
+  });
+
+  const total = images.length;
+  const shown = vis.length;
+  galleryStats.innerHTML = currentFilter === 'all'
+    ? `<span>${total}</span> photo${total !== 1 ? 's' : ''} in your gallery`
+    : `<span>${shown}</span> of ${total} — filtered by <span>${currentFilter}</span>`;
+
+  emptyState.classList.toggle('visible', images.length === 0 || (currentFilter !== 'all' && shown === 0));
+  if (images.length === 0) {
+    emptyState.querySelector('.empty-title').textContent = 'No photos yet';
+    emptyState.querySelector('.empty-sub').textContent = 'Add your first photo to begin';
+  } else {
+    emptyState.querySelector('.empty-title').textContent = 'No photos in this category';
+    emptyState.querySelector('.empty-sub').textContent = 'Try a different filter or add more photos';
+  }
+}
+
+function deleteImage(id) {
+  images = images.filter(img => img.id !== id);
+  saveImages();
+  if (lightbox.classList.contains('open') && currentLbId === id) closeLightbox();
+  renderGallery();
+  showToast('Photo removed');
+}
+
+// ── Filters ──
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderGallery();
+  });
+});
+
+// ── Upload Modal ──
+function openModal() {
+  pendingFiles = [];
+  previewStrip.innerHTML = '';
+  fileInput.value = '';
+  document.getElementById('photoTitle').value = '';
+  document.getElementById('photoCategory').value = 'other';
+  uploadModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  uploadModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('openUploadBtn').addEventListener('click', openModal);
+document.getElementById('emptyUploadBtn').addEventListener('click', openModal);
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+uploadModal.addEventListener('click', e => { if (e.target === uploadModal) closeModal(); });
+
+// Drag & drop
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  handleFiles(Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')));
+});
+fileInput.addEventListener('change', () => {
+  handleFiles(Array.from(fileInput.files));
+  fileInput.value = '';
+});
+
+function handleFiles(files) {
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const entry = { file, src: e.target.result, tempId: uid() };
+      pendingFiles.push(entry);
+      addPreviewThumb(entry);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function addPreviewThumb(entry) {
+  const thumb = document.createElement('div');
+  thumb.className = 'preview-thumb';
+  thumb.dataset.tempId = entry.tempId;
+  thumb.innerHTML = `
+    <img src="${entry.src}" alt="">
+    <button class="preview-remove" title="Remove">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  `;
+  thumb.querySelector('.preview-remove').addEventListener('click', () => {
+    pendingFiles = pendingFiles.filter(f => f.tempId !== entry.tempId);
+    thumb.remove();
+  });
+  previewStrip.appendChild(thumb);
+}
+
+document.getElementById('addPhotosBtn').addEventListener('click', () => {
+  if (pendingFiles.length === 0) { showToast('Please select at least one photo'); return; }
+  const cat   = document.getElementById('photoCategory').value;
+  const title = document.getElementById('photoTitle').value.trim();
+  pendingFiles.forEach((entry, i) => {
+    images.push({
+      id: uid(),
+      cat,
+      title: title || `Untitled ${String(images.length + 1).padStart(2,'0')}`,
+      src: entry.src
+    });
+  });
+  closeModal();
+  renderGallery();
+  saveImages();
+  showToast(`${pendingFiles.length} photo${pendingFiles.length > 1 ? 's' : ''} added`, true);
+  pendingFiles = [];
+});
+
+// Clear all
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if (!images.length) return;
+  if (confirm('Remove all photos from the gallery?')) {
+    images = [];
+    saveImages();
+    if (lightbox.classList.contains('open')) closeLightbox();
+    renderGallery();
+    showToast('Gallery cleared');
+  }
+});
+
+// ── Lightbox ──
+function openLightbox(id) {
+  currentLbId = id;
+  showLbImage();
+  lightbox.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function showLbImage() {
+  const vis = visibleImages();
+  const idx = vis.findIndex(img => img.id === currentLbId);
+  if (idx === -1) return;
+  const img = vis[idx];
+
+  lbImg.style.opacity = '0';
+  lbImg.style.transform = 'scale(0.96)';
+  setTimeout(() => {
+    lbImg.src = img.src;
+    lbImg.alt = img.title;
+    lbTitle.textContent = img.title;
+    lbCat.textContent = img.cat;
+    lbCounter.textContent = `${idx + 1} / ${vis.length}`;
+    lbImg.style.opacity = '1';
+    lbImg.style.transform = 'scale(1)';
+    buildThumbs(vis, idx);
+  }, 70);
+}
+
+function buildThumbs(vis, activeIdx) {
+  lbThumbs.innerHTML = '';
+  vis.forEach((img, i) => {
+    const t = document.createElement('div');
+    t.className = 'lb-thumb' + (i === activeIdx ? ' active' : '');
+    t.innerHTML = `<img src="${img.src}" alt="${img.title}" loading="lazy">`;
+    t.addEventListener('click', () => { currentLbId = img.id; showLbImage(); });
+    lbThumbs.appendChild(t);
+  });
+  const activeThumb = lbThumbs.children[activeIdx];
+  if (activeThumb) activeThumb.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
+}
+
+function navigate(dir) {
+  const vis = visibleImages();
+  const idx = vis.findIndex(img => img.id === currentLbId);
+  const next = (idx + dir + vis.length) % vis.length;
+  currentLbId = vis[next].id;
+  showLbImage();
+}
+
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+document.getElementById('lbBackdrop').addEventListener('click', closeLightbox);
+document.getElementById('lbPrev').addEventListener('click', () => navigate(-1));
+document.getElementById('lbNext').addEventListener('click', () => navigate(1));
+
+document.addEventListener('keydown', e => {
+  if (uploadModal.classList.contains('open')) { if (e.key === 'Escape') closeModal(); return; }
+  if (!lightbox.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') navigate(-1);
+  if (e.key === 'ArrowRight') navigate(1);
+});
+
+let touchX = 0;
+lightbox.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+lightbox.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) navigate(dx < 0 ? 1 : -1);
+});
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg, success = false) {
+  toast.textContent = msg;
+  toast.className = 'toast show' + (success ? ' success' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+// ── Init ──
+renderGallery();
+</script>
+</body>
+</html>
